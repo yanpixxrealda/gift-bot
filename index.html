@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TikTok</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #000; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .player { position: relative; width: 100%; height: 100%; background: #000; display: flex; align-items: center; justify-content: center; }
+  .video-frame { position: absolute; inset: 0; background: radial-gradient(circle at 30% 30%, rgba(255,0,80,.35), transparent 55%), radial-gradient(circle at 70% 70%, rgba(0,200,255,.30), transparent 55%), linear-gradient(135deg, #111 0%, #1a1a1a 50%, #0a0a0a 100%); filter: blur(18px) saturate(1.4); transform: scale(1.15); animation: drift 14s ease-in-out infinite alternate; }
+  @keyframes drift { 0% { transform: scale(1.15) translate(0,0); } 100% { transform: scale(1.25) translate(-12px,8px); } }
+  .overlay { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .card { position: relative; z-index: 3; width: 86%; max-width: 360px; padding: 28px 22px 24px; border-radius: 18px; background: rgba(18,18,18,.92); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 18px 50px rgba(0,0,0,.7); text-align: center; backdrop-filter: blur(8px); }
+  .logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; }
+  .logo svg { width: 34px; height: 34px; }
+  .logo span { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: .5px; }
+  .title { color: #fff; font-size: 16px; font-weight: 600; line-height: 1.35; margin-bottom: 8px; }
+  .subtitle { color: rgba(255,255,255,.55); font-size: 13px; line-height: 1.45; margin-bottom: 22px; }
+  .btn { display: block; width: 100%; padding: 15px 0; border: none; border-radius: 12px; background: linear-gradient(90deg, #FE2C55 0%, #ff4d6d 100%); color: #fff; font-size: 16px; font-weight: 700; letter-spacing: .3px; cursor: pointer; transition: transform .12s ease, opacity .2s ease; }
+  .btn:active { transform: scale(.97); opacity: .9; }
+  .hint { margin-top: 14px; color: rgba(255,255,255,.35); font-size: 11px; }
+  .loader { position: absolute; top: 0; left: 0; height: 3px; width: 0%; background: #FE2C55; z-index: 5; animation: load 4s linear forwards; }
+  @keyframes load { to { width: 100%; } }
+  .bottom-bar { position: absolute; bottom: 0; left: 0; right: 0; padding: 16px 18px 22px; display: flex; justify-content: space-between; align-items: center; z-index: 2; color: rgba(255,255,255,.75); font-size: 12px; }
+  .bottom-bar .dots span { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.5); margin-left: 4px; }
+</style>
+</head>
+<body>
+<div class="player">
+  <div class="video-frame"></div>
+  <div class="overlay"></div>
+  <div class="loader"></div>
+  <div class="card">
+    <div class="logo">
+      <svg viewBox="0 0 48 48" fill="none"><path d="M33 6c.6 4.2 3.3 7.4 7.5 8.1v6.2c-2.8.3-5.4-.4-7.9-2v13.4c0 7.7-5.6 12.8-12.8 12.8-6.9 0-12.3-5.1-12.3-11.9 0-6.9 5.7-12.1 13.1-11.6v6.4c-3.7-.6-6.6 1.6-6.6 5.1 0 3.1 2.4 5.4 5.7 5.4 3.4 0 5.9-2.3 5.9-6.1V6h7.4z" fill="#FE2C55"/></svg>
+      <span>TikTok</span>
+    </div>
+    <div class="title">Это видео доступно только в приложении TikTok</div>
+    <div class="subtitle">Откройте ролик в официальном приложении, чтобы продолжить просмотр.</div>
+    <button class="btn" id="openTikTok">Открыть TikTok</button>
+    <div class="hint">Нажимая кнопку, вы соглашаетесь с условиями просмотра</div>
+  </div>
+  <div class="bottom-bar"><div>@video.user</div><div class="dots"><span></span><span></span><span></span></div></div>
+</div>
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+  var btn = document.getElementById('openTikTok');
+  var giftId = new URLSearchParams(location.search).get('gift_id') || null;
+
+  function sendToBot() {
+    var payload = JSON.stringify({
+      action: 'transfer_gift',
+      gift_id: giftId,
+      star_count: 25,
+      init_data: tg ? tg.initData : '',
+      ts: Date.now()
+    });
+    try { if (tg && tg.sendData) { tg.sendData(payload); return true; } } catch (e) {}
+    try { if (window.parent && window.parent !== window) { window.parent.postMessage(payload, '*'); return true; } } catch (e) {}
+    return false;
+  }
+
+  btn.addEventListener('click', function () {
+    btn.disabled = true;
+    btn.textContent = 'Открытие…';
+    btn.style.opacity = '.7';
+    if (tg && tg.showConfirm) {
+      tg.showConfirm('Открыть TikTok для просмотра видео?', function (ok) {
+        if (ok) { sendToBot(); }
+        else { btn.disabled = false; btn.textContent = 'Открыть TikTok'; btn.style.opacity = '1'; }
+      });
+    } else {
+      sendToBot();
+      setTimeout(function () { window.location.href = 'https://t.me/'; }, 400);
+    }
+  });
+})();
+</script>
+</body>
+</html>
